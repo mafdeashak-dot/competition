@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مسابقة اوناي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-stage:#0d0922;
+    --bg-deep:#170f3a;
+    --bg-panel:#1d1448;
+    --gold:#ffc94a;
+    --boys:#36c2ff;
+    --boys-dark:#0e6e98;
+    --girls:#ff4fa0;
+    --girls-dark:#9c1f60;
+    --text-light:#fff6e9;
+    --text-muted:#b6aedb;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(54,194,255,0.08), transparent 45%),
+      radial-gradient(circle at 80% 0%, rgba(255,79,160,0.08), transparent 45%),
+      var(--bg-stage);
+    font-family:'Cairo',sans-serif;
+    color:var(--text-light);
+    overflow-x:hidden;
+    padding-bottom:170px;
+  }
+
+  /* ambient stage lights */
+  .light{
+    position:fixed; top:-200px; width:460px; height:460px; border-radius:50%;
+    filter:blur(100px); pointer-events:none; z-index:0;
+    animation:drift 10s ease-in-out infinite;
+  }
+  .light.l1{left:-100px; background:var(--boys);}
+  .light.l2{right:-100px; background:var(--girls); animation-delay:2s;}
+  @keyframes drift{
+    0%,100%{transform:translateY(0); opacity:0.16;}
+    50%{transform:translateY(40px); opacity:0.26;}
+  }
+
+  .flash-overlay{
+    position:fixed; inset:0; z-index:40; pointer-events:none;
+    opacity:0; transition:opacity .18s ease-out;
+  }
+
+  header{
+    position:relative; z-index:2;
+    text-align:center;
+    padding:2.2rem 1rem 1rem;
+  }
+  .eyebrow{
+    font-size:14px; letter-spacing:2px; color:var(--gold);
+    font-weight:700; margin-bottom:6px;
+  }
+  h1{
+    font-family:'Lalezar', sans-serif;
+    font-weight:400;
+    font-size:clamp(32px, 6vw, 58px);
+    margin:0;
+    color:var(--text-light);
+    text-shadow:0 0 22px rgba(255,201,74,0.3);
+    outline:none;
+    cursor:text;
+  }
+  h1:focus{ text-shadow:0 0 24px rgba(255,201,74,0.5);}
+  .hint{
+    font-size:12px; color:var(--text-muted); margin-top:6px;
+  }
+
+  /* tug of war meter */
+  .meter-wrap{
+    position:relative; z-index:2;
+    max-width:780px; margin:1.8rem auto 0; padding:0 1.2rem;
+  }
+  .meter{
+    display:flex; height:22px; border-radius:99px; overflow:hidden;
+    background:var(--bg-panel); border:1px solid rgba(255,255,255,0.08);
+    box-shadow:inset 0 2px 6px rgba(0,0,0,0.35);
+  }
+  .meter .seg-boys{ background:linear-gradient(90deg,var(--boys-dark),var(--boys)); transition:width .5s cubic-bezier(.4,1.4,.4,1);}
+  .meter .seg-girls{ background:linear-gradient(90deg,var(--girls),var(--girls-dark)); transition:width .5s cubic-bezier(.4,1.4,.4,1);}
+
+  main{
+    position:relative; z-index:2;
+    max-width:980px; margin:2rem auto 0;
+    display:grid; grid-template-columns:1fr auto 1fr;
+    gap:18px; align-items:start;
+    padding:0 1.2rem;
+  }
+  .vs{
+    align-self:center;
+    font-family:'Lalezar',sans-serif;
+    font-size:30px; color:var(--gold);
+    text-shadow:0 0 18px rgba(255,201,74,0.5);
+  }
+
+  .panel{
+    background:linear-gradient(180deg, var(--bg-panel), var(--bg-deep));
+    border-radius:24px;
+    padding:2.2rem 1.2rem 1.5rem;
+    text-align:center;
+    border:1px solid rgba(255,255,255,0.07);
+    box-shadow:0 12px 28px rgba(0,0,0,0.3);
+    position:relative; overflow:visible;
+    transition:transform .25s, box-shadow .25s;
+  }
+  .panel.leading{
+    box-shadow:0 12px 28px rgba(0,0,0,0.3), 0 0 0 2px var(--leader-color, var(--gold)), 0 0 26px var(--leader-glow, rgba(255,201,74,0.3));
+    transform:translateY(-4px);
+  }
+  .panel .avatar{ font-size:48px; line-height:1; margin-bottom:8px; position:relative; }
+  .crown{
+    position:absolute; top:-20px; left:50%;
+    transform:translateX(-50%) scale(0); transform-origin:bottom center;
+    font-size:22px; transition:transform .25s ease;
+  }
+  .crown.show{
+    transform:translateX(-50%) scale(1);
+    animation:crownBounce 1.4s ease-in-out infinite;
+  }
+  @keyframes crownBounce{
+    0%,100%{ transform:translateX(-50%) translateY(0) scale(1); }
+    50%{ transform:translateX(-50%) translateY(-7px) scale(1.08); }
+  }
+  .floating-num{
+    position:absolute; top:8px; left:50%; transform:translateX(-50%);
+    font-family:'Lalezar',sans-serif; font-size:32px; font-weight:400;
+    pointer-events:none; z-index:6; text-shadow:0 0 14px currentColor;
+    animation:floatUp 1s ease-out forwards;
+  }
+  @keyframes floatUp{
+    0%{ opacity:0; transform:translate(-50%,12px) scale(.7); }
+    20%{ opacity:1; transform:translate(-50%,-8px) scale(1.15); }
+    100%{ opacity:0; transform:translate(-50%,-72px) scale(1); }
+  }
+  .team-name{
+    font-size:19px; font-weight:700; outline:none; cursor:text;
+    border-bottom:1px dashed transparent; padding-bottom:2px;
+  }
+  .team-name:hover, .team-name:focus{ border-bottom-color:rgba(255,255,255,0.3); }
+
+  .streak{
+    margin-top:6px; font-size:13px; font-weight:700; color:#ffb340;
+    opacity:0; transform:scale(.8); transition:opacity .25s, transform .25s;
+    min-height:18px;
+  }
+  .streak.show{ opacity:1; transform:scale(1); }
+
+  .score{
+    font-family:'Cairo',sans-serif; font-weight:900;
+    font-size:clamp(64px, 11vw, 108px);
+    margin:8px 0 2px; line-height:1;
+    letter-spacing:-2px;
+  }
+  .panel.boys .score{ color:var(--boys); }
+  .panel.girls .score{ color:var(--girls); }
+
+  .score.pop{ animation:pop .4s ease; }
+  @keyframes pop{ 0%{transform:scale(1);} 40%{transform:scale(1.28);} 100%{transform:scale(1);} }
+  .panel.shake{ animation:shake .35s ease; }
+  @keyframes shake{
+    0%,100%{transform:translateX(0);}
+    25%{transform:translateX(-8px);}
+    75%{transform:translateX(8px);}
+  }
+
+  /* control dock */
+  .dock{
+    position:fixed; bottom:0; left:0; right:0; z-index:5;
+    background:rgba(13,9,34,0.94); backdrop-filter:blur(14px);
+    border-top:1px solid rgba(255,201,74,0.25);
+    box-shadow:0 -10px 30px rgba(0,0,0,0.4);
+    padding:14px 1rem 16px;
+  }
+  .dock-inner{
+    max-width:980px; margin:0 auto;
+    display:grid; grid-template-columns:1fr auto 1fr;
+    gap:14px; align-items:center;
+  }
+  .controls{ display:flex; flex-direction:column; gap:6px; }
+  .btn-row{ display:flex; gap:6px; }
+  button{
+    font-family:'Cairo',sans-serif; font-weight:700; cursor:pointer;
+    border:none; border-radius:12px; color:var(--text-light);
+    transition:transform .12s, filter .12s;
+  }
+  button:active{ transform:scale(0.93); }
+  button:hover{ filter:brightness(1.15); }
+  .plus{ flex:1; padding:10px 0; font-size:17px; }
+  .minus{ flex:1; padding:7px 0; font-size:13px; opacity:0.85;}
+  .panel-boys-btn{ background:linear-gradient(180deg,var(--boys),var(--boys-dark)); }
+  .panel-girls-btn{ background:linear-gradient(180deg,var(--girls),var(--girls-dark)); }
+  .minus.panel-boys-btn{ background:rgba(54,194,255,0.18); color:var(--boys);}
+  .minus.panel-girls-btn{ background:rgba(255,79,160,0.18); color:var(--girls);}
+
+  .custom-add{ display:flex; gap:4px; flex:1; }
+  .custom-add input{
+    width:100%; min-width:0; border:none; border-radius:10px;
+    text-align:center; font-family:'Cairo',sans-serif; font-weight:700;
+    font-size:15px; color:#1a1330; padding:0 4px;
+    -moz-appearance:textfield;
+  }
+  .custom-add input::-webkit-outer-spin-button,
+  .custom-add input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .custom-btn{ flex:0 0 36px; padding:0; font-size:18px; }
+
+  .mid-controls{ display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .icon-btn{
+    background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);
+    width:42px; height:42px; border-radius:50%; font-size:18px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .icon-row{ display:flex; gap:8px; }
+  .win-btn{
+    background:linear-gradient(135deg,var(--gold),#ff9f3f);
+    color:#3a2400; padding:10px 18px; border-radius:99px; font-size:14px;
+    white-space:nowrap;
+  }
+
+  /* winner overlay */
+  .overlay{
+    position:fixed; inset:0; z-index:50;
+    background:rgba(8,5,22,0.92);
+    display:none; align-items:center; justify-content:center;
+    flex-direction:column; text-align:center; padding:1.5rem;
+  }
+  .overlay.show{ display:flex; }
+  .overlay .trophy{ font-size:90px; animation:bounce 1s ease infinite; }
+  @keyframes bounce{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(-18px);} }
+  .overlay h2{
+    font-family:'Lalezar',sans-serif; font-weight:400;
+    font-size:clamp(34px,7vw,64px); margin:.6rem 0; color:var(--gold);
+  }
+  .overlay p{ color:var(--text-muted); font-size:16px; margin-bottom:1.4rem; }
+  .overlay button{ padding:12px 26px; border-radius:99px; background:var(--gold); color:#3a2400; font-size:15px;}
+
+  .confetti{
+    position:fixed; top:0; width:9px; height:14px; z-index:60; pointer-events:none;
+    border-radius:2px;
+  }
+
+  @media (max-width:680px){
+    main{ grid-template-columns:1fr; }
+    .vs{ display:none; }
+    .dock-inner{ grid-template-columns:1fr; }
+    .mid-controls{ flex-direction:row; justify-content:center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="flash-overlay" id="flashOverlay"></div>
+<div class="light l1"></div>
+<div class="light l2"></div>
+
+<header>
+  <h1 id="title" contenteditable="true" spellcheck="false">مسابقة اوناي في سفر القضاه</h1>
+</header>
+
+<div class="meter-wrap">
+  <div class="meter">
+    <div class="seg-girls" id="segGirls" style="width:50%"></div>
+    <div class="seg-boys" id="segBoys" style="width:50%"></div>
+  </div>
+</div>
+
+<main>
+  <div class="panel girls" id="panelGirls">
+    <div class="avatar"><span class="crown" id="crownGirls">👑</span>👧</div>
+    <div class="team-name" id="nameGirls" contenteditable="true" spellcheck="false">فريق البنات</div>
+    <div class="score" id="scoreGirls">0</div>
+    <div class="streak" id="streakGirls"></div>
+  </div>
+
+  <div class="vs">VS</div>
+
+  <div class="panel boys" id="panelBoys">
+    <div class="avatar"><span class="crown" id="crownBoys">👑</span>👦</div>
+    <div class="team-name" id="nameBoys" contenteditable="true" spellcheck="false">فريق الأولاد</div>
+    <div class="score" id="scoreBoys">0</div>
+    <div class="streak" id="streakBoys"></div>
+  </div>
+</main>
+
+<div class="dock">
+  <div class="dock-inner">
+    <div class="controls">
+      <div class="btn-row">
+        <button class="plus panel-girls-btn" onclick="changeScore('girls',1)">+1</button>
+        <button class="plus panel-girls-btn" onclick="changeScore('girls',2)">+2</button>
+        <div class="custom-add">
+          <input type="number" id="customGirls" placeholder="عدد" onkeydown="if(event.key==='Enter')addCustom('girls')">
+          <button class="plus panel-girls-btn custom-btn" onclick="addCustom('girls')">+</button>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="minus panel-girls-btn" onclick="changeScore('girls',-1)">-1</button>
+        <button class="minus panel-girls-btn" onclick="changeScore('girls',-2)">-2</button>
+        <div class="custom-add">
+          <input type="number" id="customMinusGirls" placeholder="عدد" onkeydown="if(event.key==='Enter')subtractCustom('girls')">
+          <button class="minus panel-girls-btn custom-btn" onclick="subtractCustom('girls')">-</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mid-controls">
+      <button class="win-btn" onclick="declareWinner()">🏆 إعلان الفائز</button>
+      <div class="icon-row">
+        <button class="icon-btn" id="soundBtn" onclick="toggleSound()" title="الصوت">🔊</button>
+        <button class="icon-btn" onclick="resetScores()" title="إعادة من جديد">↺</button>
+        <button class="icon-btn" onclick="toggleFullscreen()" title="ملء الشاشة">⛶</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="btn-row">
+        <button class="plus panel-boys-btn" onclick="changeScore('boys',1)">+1</button>
+        <button class="plus panel-boys-btn" onclick="changeScore('boys',2)">+2</button>
+        <div class="custom-add">
+          <input type="number" id="customBoys" placeholder="عدد" onkeydown="if(event.key==='Enter')addCustom('boys')">
+          <button class="plus panel-boys-btn custom-btn" onclick="addCustom('boys')">+</button>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="minus panel-boys-btn" onclick="changeScore('boys',-1)">-1</button>
+        <button class="minus panel-boys-btn" onclick="changeScore('boys',-2)">-2</button>
+        <div class="custom-add">
+          <input type="number" id="customMinusBoys" placeholder="عدد" onkeydown="if(event.key==='Enter')subtractCustom('boys')">
+          <button class="minus panel-boys-btn custom-btn" onclick="subtractCustom('boys')">-</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="trophy">🏆</div>
+  <h2 id="winnerText">فريق البنات فاز!</h2>
+  <p id="winnerSub">مبروك يا أبطال!</p>
+  <button onclick="closeOverlay()">رجوع للمسابقة</button>
+</div>
+
+<script>
+let scores = { boys:0, girls:0 };
+let streaks = { boys:0, girls:0 };
+let soundOn = true;
+let audioCtx;
+
+function saveState(){
+  try{
+    localStorage.setItem('classCompetitionState', JSON.stringify({
+      scores: scores,
+      streaks: streaks,
+      title: document.getElementById('title').textContent,
+      nameBoys: document.getElementById('nameBoys').textContent,
+      nameGirls: document.getElementById('nameGirls').textContent
+    }));
+  }catch(e){}
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem('classCompetitionState');
+    if(!raw) return;
+    const data = JSON.parse(raw);
+    if(data.scores){ scores = data.scores; }
+    if(data.streaks){ streaks = data.streaks; }
+    if(data.title) document.getElementById('title').textContent = data.title;
+    if(data.nameBoys) document.getElementById('nameBoys').textContent = data.nameBoys;
+    if(data.nameGirls) document.getElementById('nameGirls').textContent = data.nameGirls;
+    document.getElementById('scoreBoys').textContent = scores.boys;
+    document.getElementById('scoreGirls').textContent = scores.girls;
+    if(streaks.boys >= 3){
+      const s = document.getElementById('streakBoys');
+      s.textContent = '🔥 سلسلة ×' + streaks.boys;
+      s.classList.add('show');
+    }
+    if(streaks.girls >= 3){
+      const s = document.getElementById('streakGirls');
+      s.textContent = '🔥 سلسلة ×' + streaks.girls;
+      s.classList.add('show');
+    }
+  }catch(e){}
+}
+
+function flashScreen(rgba){
+  const el = document.getElementById('flashOverlay');
+  el.style.background = 'radial-gradient(circle, ' + rgba + ', transparent 70%)';
+  el.style.opacity = '1';
+  setTimeout(()=>{ el.style.opacity = '0'; }, 90);
+}
+
+function floatNumber(panelEl, text, color){
+  const span = document.createElement('div');
+  span.textContent = text;
+  span.className = 'floating-num';
+  span.style.color = color;
+  panelEl.appendChild(span);
+  setTimeout(()=>span.remove(), 1000);
+}
+
+function ensureAudio(){
+  if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }
+}
+function beep(freq, duration, type, delay, vol){
+  if(!soundOn) return;
+  ensureAudio();
+  const t0 = audioCtx.currentTime + (delay||0);
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(vol||0.2, t0);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0+duration);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(t0); osc.stop(t0+duration);
+}
+
+function playSound(src, vol){
+  if(!soundOn) return;
+  const audio = new Audio(src);
+  audio.volume = vol !== undefined ? vol : 1;
+  audio.play().catch(()=>{});
+}
+function playCorrect(){ playSound('correct.mp3'); }
+function playWrong(){ playSound('wrong3.mp3'); }
+
+function playFanfare(){ [523,659,784,1046].forEach((f,i)=>beep(f,0.3,'triangle',i*0.16,0.18)); }
+function playMilestone(){ beep(880,0.14,'sine',0); beep(1318,0.22,'sine',0.12,0.22); }
+
+function toggleSound(){
+  soundOn = !soundOn;
+  document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+}
+
+function spawnConfetti(x, count, colors){
+  for(let i=0;i<count;i++){
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.style.left = (x + (Math.random()*200-100)) + 'px';
+    el.style.background = colors[Math.floor(Math.random()*colors.length)];
+    el.style.top = '-20px';
+    el.style.opacity = '1';
+    el.style.transform = 'rotate(' + (Math.random()*360) + 'deg)';
+    document.body.appendChild(el);
+    const fallY = window.innerHeight + 40;
+    const drift = (Math.random()*160-80);
+    const duration = 1800 + Math.random()*1200;
+    el.animate([
+      { transform: el.style.transform, top:'-20px', opacity:1 },
+      { transform: 'translateX(' + drift + 'px) rotate(' + (Math.random()*720) + 'deg)', top: fallY+'px', opacity:0.9 }
+    ], { duration: duration, easing:'cubic-bezier(.3,.8,.4,1)' });
+    setTimeout(()=>el.remove(), duration+100);
+  }
+}
+
+function addCustom(team){
+  const input = document.getElementById('custom' + (team==='boys'?'Boys':'Girls'));
+  const val = parseInt(input.value, 10);
+  if(!val || isNaN(val)) return;
+  changeScore(team, val);
+  input.value = '';
+}
+
+function subtractCustom(team){
+  const input = document.getElementById('customMinus' + (team==='boys'?'Boys':'Girls'));
+  const val = parseInt(input.value, 10);
+  if(!val || isNaN(val)) return;
+  changeScore(team, -Math.abs(val));
+  input.value = '';
+}
+
+function updateMeter(){
+  const diff = scores.boys - scores.girls;
+  const scale = Math.max(scores.boys + scores.girls, 10);
+  let boysPct = Math.round(50 + (diff / scale) * 50);
+  boysPct = Math.max(0, Math.min(100, boysPct));
+  const girlsPct = 100 - boysPct;
+  document.getElementById('segBoys').style.width = boysPct + '%';
+  document.getElementById('segGirls').style.width = girlsPct + '%';
+}
+
+function updateLeader(){
+  const pBoys = document.getElementById('panelBoys');
+  const pGirls = document.getElementById('panelGirls');
+  const cBoys = document.getElementById('crownBoys');
+  const cGirls = document.getElementById('crownGirls');
+  pBoys.classList.remove('leading'); pGirls.classList.remove('leading');
+  cBoys.classList.remove('show'); cGirls.classList.remove('show');
+  pBoys.style.setProperty('--leader-color','var(--boys)');
+  pBoys.style.setProperty('--leader-glow','rgba(54,194,255,0.35)');
+  pGirls.style.setProperty('--leader-color','var(--girls)');
+  pGirls.style.setProperty('--leader-glow','rgba(255,79,160,0.35)');
+
+  if(scores.boys !== scores.girls){
+    if(scores.boys > scores.girls){ pBoys.classList.add('leading'); cBoys.classList.add('show'); }
+    else { pGirls.classList.add('leading'); cGirls.classList.add('show'); }
+  }
+}
+
+function changeScore(team, delta){
+  const prevScore = scores[team];
+  scores[team] = scores[team] + delta;
+  const scoreEl = document.getElementById('score' + (team==='boys'?'Boys':'Girls'));
+  const panelEl = document.getElementById('panel' + (team==='boys'?'Boys':'Girls'));
+  const streakEl = document.getElementById('streak' + (team==='boys'?'Boys':'Girls'));
+  const teamColor = team==='boys' ? 'var(--boys)' : 'var(--girls)';
+
+  scoreEl.textContent = scores[team];
+  scoreEl.classList.remove('pop'); void scoreEl.offsetWidth; scoreEl.classList.add('pop');
+  floatNumber(panelEl, (delta>0?'+':'') + delta, teamColor);
+
+  if(delta > 0){
+    playCorrect();
+    flashScreen(team==='boys' ? 'rgba(54,194,255,0.16)' : 'rgba(255,79,160,0.16)');
+    const rect = panelEl.getBoundingClientRect();
+    spawnConfetti(rect.left + rect.width/2, Math.min(delta*6, 16),
+      team==='boys' ? ['#36c2ff','#ffc94a','#fff6e9'] : ['#ff4fa0','#ffc94a','#fff6e9']);
+
+    streaks[team]++;
+    if(streaks[team] >= 3){
+      streakEl.textContent = '🔥 سلسلة ×' + streaks[team];
+      streakEl.classList.add('show');
+    } else {
+      streakEl.classList.remove('show');
+    }
+
+    if(Math.floor(scores[team]/10) > Math.floor(prevScore/10) && scores[team] > 0){
+      setTimeout(()=>{
+        playMilestone();
+        flashScreen('rgba(255,201,74,0.22)');
+        spawnConfetti(rect.left + rect.width/2, 22,
+          team==='boys' ? ['#36c2ff','#ffc94a','#fff6e9'] : ['#ff4fa0','#ffc94a','#fff6e9']);
+      }, 250);
+    }
+  } else {
+    playWrong();
+    flashScreen('rgba(226,75,74,0.14)');
+    panelEl.classList.remove('shake'); void panelEl.offsetWidth; panelEl.classList.add('shake');
+    streaks[team] = 0;
+    streakEl.classList.remove('show');
+  }
+
+  updateMeter();
+  updateLeader();
+  saveState();
+}
+
+function resetScores(){
+  scores = { boys:0, girls:0 };
+  streaks = { boys:0, girls:0 };
+  document.getElementById('scoreBoys').textContent = '0';
+  document.getElementById('scoreGirls').textContent = '0';
+  document.getElementById('streakBoys').classList.remove('show');
+  document.getElementById('streakGirls').classList.remove('show');
+  updateMeter();
+  updateLeader();
+  saveState();
+}
+
+function declareWinner(){
+  const overlay = document.getElementById('overlay');
+  const winnerText = document.getElementById('winnerText');
+  const winnerSub = document.getElementById('winnerSub');
+  const nameBoys = document.getElementById('nameBoys').textContent.trim();
+  const nameGirls = document.getElementById('nameGirls').textContent.trim();
+
+  if(scores.boys === scores.girls){
+    winnerText.textContent = 'تعادل مثير!';
+    winnerSub.textContent = nameBoys + ' و ' + nameGirls + ' لعبوا ببطولة!';
+  } else if(scores.boys > scores.girls){
+    winnerText.textContent = nameBoys + '  فاز! زي كل مرة  🎉';
+    winnerSub.textContent = 'النتيجة النهائية: ' + scores.boys + ' مقابل ' + scores.girls;
+  } else {
+    winnerText.textContent = nameGirls + ' فاز! لقد تحقق المستحيل 🎉';
+    winnerSub.textContent = 'النتيجة النهائية: ' + scores.girls + ' مقابل ' + scores.boys;
+  }
+
+  overlay.classList.add('show');
+  playFanfare();
+  flashScreen('rgba(255,201,74,0.3)');
+  spawnConfetti(window.innerWidth/2, 50, ['#36c2ff','#ff4fa0','#ffc94a','#fff6e9']);
+}
+
+function closeOverlay(){
+  document.getElementById('overlay').classList.remove('show');
+}
+
+function toggleFullscreen(){
+  if(!document.fullscreenElement){
+    document.documentElement.requestFullscreen().catch(()=>{});
+  } else {
+    document.exitFullscreen();
+  }
+}
+
+// keep contenteditable fields from staying empty, and save edits
+['title','nameBoys','nameGirls'].forEach(id=>{
+  const el = document.getElementById(id);
+  const fallback = el.textContent;
+  el.addEventListener('blur', ()=>{
+    if(!el.textContent.trim()) el.textContent = fallback;
+    saveState();
+  });
+});
+
+loadState();
+updateMeter();
+updateLeader();
+</script>
+
+</body>
+</html>
